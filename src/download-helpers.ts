@@ -2,7 +2,6 @@ import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import fs from 'node:fs'
-import stream from 'node:stream'
 import crypto from 'node:crypto'
 
 import { rimraf } from 'rimraf'
@@ -127,8 +126,6 @@ export async function downloadDatabases<T extends GeoIpDbName>(dbList?: readonly
 		fs.mkdirSync(targetDownloadDir, { recursive: true })
 	}
 
-	const pipeline = promisify(stream.pipeline)
-
 	try {
 		const downloadedPaths = await Promise.all(
 			dbListToFetch.map(async (dbName): Promise<[T | GeoIpDbName, string]> => [
@@ -139,14 +136,18 @@ export async function downloadDatabases<T extends GeoIpDbName>(dbList?: readonly
 
 					const { got } = await import('got')
 
-					await pipeline(
-						got.stream(mirrorUrls.download[dbName]),
-						tar.x({
+					const download = got.stream(mirrorUrls.download[dbName])
+					try {
+						await tar.extract({
+							input: download,
 							cwd: hotDownloadDir,
-							filter: (entryPath: Path): boolean => path.basename(entryPath) === `${dbName}.mmdb`,
+							filter: (entryPath, entry) =>
+								entry.type === 'File' && path.basename(entryPath) === `${dbName}.mmdb`,
 							strip: 1
 						})
-					)
+					} finally {
+						download.destroy()
+					}
 
 					if (!fs.existsSync(hotDownloadPath)) {
 						throw new Error(
