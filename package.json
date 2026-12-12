@@ -52,7 +52,7 @@
   },
   "dependencies": {
     "got": "^14.4.1",
-    "rimraf": "^6.1.0",
+    "rimraf": "^6.1.4",
     "tar": "8.1.2"
   },
   "devDependencies": {
