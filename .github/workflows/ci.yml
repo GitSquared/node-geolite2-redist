@@ -11,15 +11,19 @@ permissions:
 
 jobs:
   test:
-    name: Node.js ${{ matrix.node-version }}
-    runs-on: ubuntu-latest
+    name: Node.js ${{ matrix.node-version }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         node-version:
           - 22
           - 24
           - 26
+        include:
+          - os: windows-latest
+            node-version: 22
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
